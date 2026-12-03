@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Math Dash (1 JP) — Clash of Champions Style</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-display {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 0.9s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-900 selection:bg-amber-300 selection:text-slate-900">
+  <!-- Kontainer Utama Aplikasi -->
+  <div id="app" class="min-h-screen flex flex-col justify-between">
+    <!-- Header Papan Skor & Kontrol Utama -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-indigo-500/30 text-white">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand / Identitas Race -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center font-display font-bold text-slate-950 text-lg sm:text-xl shadow-lg shadow-orange-500/30">
+            MD
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display font-bold text-base sm:text-xl tracking-tight text-white">SOLO MATH DASH</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                1 JP • SD 5 & 6
+              </span>
+            </div>
+            <p id="header-subtitle" class="text-xs text-indigo-200 truncate max-w-[220px] sm:max-w-md">
+              Siap beradu cepat, teliti, dan penuh strategi!
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel Status Live: Fase, Timer, Skor & Tombol Reset -->
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+          <!-- Indikator Timer -->
+          <div id="timer-box" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-indigo-900/80 border border-indigo-400/40 text-white shadow-inner">
+            <span class="text-xs uppercase tracking-wider text-indigo-200 font-semibold hidden md:inline">Waktu</span>
+            <span id="timer-display" class="font-display font-bold text-base sm:text-xl tabular-nums text-amber-300">08:00</span>
+            <button
+              id="btn-toggle-timer"
+              type="button"
+              onclick="toggleTimerPause()"
+              title="Jeda / Lanjutkan Timer"
+              class="ml-1 px-2 py-0.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition cursor-pointer"
+            >
+              Jeda
+            </button>
+          </div>
+
+          <!-- Skor Total -->
+          <div class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-display font-bold shadow-md">
+            <span class="text-xs uppercase tracking-wide hidden sm:inline">Skor</span>
+            <span id="live-score" class="text-lg sm:text-xl tabular-nums">0</span>
+            <span class="text-xs font-semibold">pt</span>
+          </div>
+
+          <!-- Tombol Ulangi / Menu -->
+          <button
+            type="button"
+            onclick="confirmRestartModal()"
+            class="px-3 py-2 rounded-2xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-xs sm:text-sm font-semibold border border-slate-700 transition cursor-pointer"
+          >
+            Ulangi
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar 4 Fase -->
+      <div id="phase-stepper-bar" class="bg-slate-900/90 border-t border-slate-800">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 grid grid-cols-4 gap-2" id="phase-stepper-grid">
+          <!-- Diisi otomatis via JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+      <!-- Kotak Notifikasi / Info (Pengganti alert) -->
+      <div id="toast-banner" class="hidden mb-4 p-3.5 rounded-2xl border text-sm font-medium flex items-center justify-between gap-3 shadow-md">
+        <span id="toast-message"></span>
+        <button type="button" onclick="hideToast()" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-black/10 hover:bg-black/20 cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <!-- TAMPILAN 1: LOBI / BRIEFING AWAL -->
+      <section id="view-lobby" class="space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-6 sm:p-10 text-white shadow-2xl relative overflow-hidden">
+          <div class="relative z-10 max-w-3xl space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs sm:text-sm font-semibold">
+              <span>⚡ Edisi Individu • 4 Fase • Target 1 Jam Pelajaran</span>
+            </div>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl leading-tight">
+              Solo Math Dash: <span class="text-amber-300">Clash of Champions</span> Versi Kelas 5 & 6!
+            </h2>
+            <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+              Taklukkan 18 soal menantang dalam 4 fase berwaktu. Manfaatkan <strong>1x Pass Token</strong> tiap fase agar tidak kehabisan waktu, raih <strong>+5 bonus</strong> penyederhanaan pecahan, dan tentukan strategi <strong>AMAN (+15)</strong> atau <strong>TANTANG (+30)</strong> di fase terakhir!
+            </p>
+          </div>
+        </div>
+
+        <!-- Form Identitas Peserta & Ringkasan 4 Fase -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Kolom Kiri: Data Siswa -->
+          <div class="lg:col-span-5 rounded-3xl bg-white p-5 sm:p-6 shadow-xl border border-slate-100 space-y-4">
+            <h3 class="font-display font-bold text-xl text-slate-900">Identitas Peserta</h3>
+            <p class="text-xs sm:text-sm text-slate-600">
+              Isi nama dan kelasmu agar sertifikat gelar apresiasi di akhir race tampil atas namamu.
+            </p>
+
+            <div class="space-y-3">
+              <div>
+                <label for="input-student-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="input-student-name"
+                  type="text"
+                  placeholder="Contoh: Naira Putri"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="select-student-grade" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    Kelas
+                  </label>
+                  <select
+                    id="select-student-grade"
+                    class="w-full px-3.5 py-3 rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-semibold bg-white"
+                  >
+                    <option value="Kelas 5">Kelas 5 SD</option>
+                    <option value="Kelas 6">Kelas 6 SD</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="input-student-absen" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    No. Absen
+                  </label>
+                  <input
+                    id="input-student-absen"
+                    type="text"
+                    placeholder="Contoh: 12"
+                    class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 space-y-2.5">
+              <button
+                type="button"
+                onclick="startRace()"
+                class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-display font-bold text-base sm:text-lg shadow-lg shadow-indigo-500/30 transition transform active:scale-[0.99] cursor-pointer"
+              >
+                🚀 Mulai Race Sekarang (Fase 1)
+              </button>
+              <p class="text-[11px] text-slate-500 text-center">
+                Tips: Siapkan kertas buram &amp; pensil di mejamu sebelum menekan tombol mulai.
+              </p>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Peta 4 Fase -->
+          <div class="lg:col-span-7 rounded-3xl bg-white p-5 sm:p-6 shadow-xl border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-xl text-slate-900">4 Fase Tantangan</h3>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                18 Soal • Durasi Fase 8–9 Menit
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- Fase 1 -->
+              <div class="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Fase 1 • 08:00</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-blue-600 text-white">+10 pt / soal</span>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Bilangan (6 Soal)</h4>
+                <p class="text-xs text-slate-600">Operasi hitung campuran, KPK, FPB, pangkat/akar, pola bilangan, dan suhu negatif.</p>
+              </div>
+
+              <!-- Fase 2 -->
+              <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Fase 2 • 08:00</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-600 text-white">+15 pt (+5 sederhana)</span>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Pecahan (5 Soal)</h4>
+                <p class="text-xs text-slate-600">Mengurutkan pecahan/desimal/persen, penjumlahan, perkalian, dan pengurangan desimal.</p>
+              </div>
+
+              <!-- Fase 3 -->
+              <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Fase 3 • 09:00</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950">+20 pt / soal</span>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Geometri (4 Soal)</h4>
+                <p class="text-xs text-slate-600">Keliling &amp; luas, volume air (liter), sudut segitiga, dan luas gabungan. Wajib sketsa buram!</p>
+              </div>
+
+              <!-- Fase 4 -->
+              <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-rose-700">Fase 4 • 09:00</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-rose-600 text-white">AMAN +15 / TANTANG +30</span>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Pemecahan Masalah (3 Soal)</h4>
+                <p class="text-xs text-slate-600">Pilih tingkat risiko sebelum menjawab: uang kembalian, skala &amp; kecepatan, dan debit air.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAMPILAN 2: ARENA PERTANDINGAN (FASE 1 - 4) -->
+      <section id="view-arena" class="hidden space-y-5">
+        <!-- Banner Informasi Fase Aktif -->
+        <div id="phase-banner" class="rounded-3xl bg-white p-4 sm:p-6 shadow-xl border border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="phase-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-800">
+                Fase 1
+              </span>
+              <span id="phase-rule-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
+                +10 Poin / Soal
+              </span>
+              <span id="pass-token-status" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                🎟️ Pass Token: Tersedia (1x)
+              </span>
+            </div>
+            <h2 id="phase-title" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">
+              Fase 1: Bilangan
+            </h2>
+            <p id="phase-description" class="text-xs sm:text-sm text-slate-600">
+              Selesaikan soal bilangan dengan tepat. Gunakan Pass Token jika ingin melewati 1 soal sulit.
+            </p>
+          </div>
+
+          <!-- Tombol Navigasi Fase & Aksi Cepat -->
+          <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              id="btn-use-pass-token"
+              type="button"
+              onclick="usePassToken()"
+              class="px-3.5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-xs sm:text-sm shadow transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              🎟️ Pakai Pass Token
+            </button>
+            <button
+              id="btn-finish-phase"
+              type="button"
+              onclick="completeCurrentPhase(false)"
+              class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-indigo-700 text-white font-display font-bold text-xs sm:text-sm shadow transition cursor-pointer"
+            >
+              Selesaikan Fase →
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid Soal: Navigator Nomor Soal + Kartu Soal Aktif -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Panel Kiri: Daftar Nomor Soal di Fase Ini -->
+          <aside class="lg:col-span-4 rounded-3xl bg-white p-4 sm:p-5 shadow-xl border border-slate-100 space-y-4 h-fit">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base text-slate-900">Daftar Soal Fase</h3>
+              <span id="phase-progress-text" class="text-xs font-bold text-indigo-600">0/6 Selesai</span>
+            </div>
+            <div id="question-nav-grid" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2">
+              <!-- Tombol nomor soal di-render JS -->
+            </div>
+
+            <!-- Ringkasan Skor Fase Saat Ini -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+              <div class="flex justify-between font-semibold text-slate-600">
+                <span>Skor Fase Ini:</span>
+                <span id="current-phase-score" class="font-display font-bold text-sm text-indigo-700">0 pt</span>
+              </div>
+              <div class="flex justify-between text-slate-500">
+                <span>Peserta:</span>
+                <span id="sidebar-student-info" class="font-semibold text-slate-700 truncate max-w-[160px]">Peserta</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Panel Kanan: Kartu Soal Aktif -->
+          <div class="lg:col-span-8 rounded-3xl bg-white p-5 sm:p-7 shadow-xl border border-slate-100 space-y-5">
+            <!-- Header Soal -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span id="q-number-badge" class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-display font-bold text-sm">
+                  Soal #1
+                </span>
+                <span id="q-status-badge" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+                  Belum Dijawab
+                </span>
+              </div>
+              <span id="q-points-info" class="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl">
+                Nilai: +10 poin
+              </span>
+            </div>
+
+            <!-- Pengingat Sketsa (Khusus Fase 3 Geometri) -->
+            <div id="sketch-reminder-box" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm flex items-start gap-2.5">
+              <span class="text-lg leading-none">✏️</span>
+              <div>
+                <strong>Wajib Sketsa di Kertas Buram:</strong> Gambar bangun datar/ruang dan tuliskan ukuran sisinya di kertas burammu sebelum memasukkan jawaban akhir!
+              </div>
+            </div>
+
+            <!-- Pilihan Risiko (Khusus Fase 4 Pemecahan Masalah) -->
+            <div id="risk-selector-box" class="hidden p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-rose-950">
+                  🎯 Pilih Strategi Risiko Sebelum Menjawab:
+                </span>
+                <span id="risk-locked-note" class="text-[11px] font-semibold text-rose-700"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  id="btn-risk-safe"
+                  type="button"
+                  onclick="selectRiskMode('AMAN')"
+                  class="p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-white border-slate-200 hover:border-emerald-500"
+                >
+                  <div class="font-display font-bold text-sm text-emerald-700">🛡️ AMAN (+15 Poin)</div>
+                  <p class="text-xs text-slate-600 mt-0.5">Benar dapat +15 poin. Jika salah/kosong mendapat 0 poin.</p>
+                </button>
+                <button
+                  id="btn-risk-challenge"
+                  type="button"
+                  onclick="selectRiskMode('TANTANG')"
+                  class="p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-white border-slate-200 hover:border-rose-500"
+                >
+                  <div class="font-display font-bold text-sm text-rose-700">🔥 TANTANG (+30 Poin)</div>
+                  <p class="text-xs text-slate-600 mt-0.5">Benar dapat +30 poin! Jika salah/kosong mendapat 0 poin (tanpa minus).</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Teks Pertanyaan -->
+            <div id="q-prompt-text" class="text-base sm:text-xl font-semibold text-slate-900 leading-relaxed bg-slate-50/90 p-4 sm:p-5 rounded-2xl border border-slate-200/70">
+              <!-- Teks soal -->
+            </div>
+
+            <!-- Area Input Jawaban Siswa -->
+            <div id="answer-input-area" class="space-y-4">
+              <div>
+                <label for="q-answer-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Jawabanmu
+                </label>
+                <input
+                  id="q-answer-input"
+                  type="text"
+                  placeholder="Ketik jawabanmu di sini..."
+                  onkeydown="if(event.key === 'Enter'){ event.preventDefault(); submitCurrentQuestion(); }"
+                  class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none text-base font-semibold text-slate-900"
+                />
+                <p id="q-input-hint" class="text-xs text-slate-500 mt-1.5">
+                  <!-- Petunjuk format jawaban per soal -->
+                </p>
+              </div>
+
+              <!-- Opsi Bonus Penyederhanaan Pecahan (Khusus Fase 2) -->
+              <div id="simplify-bonus-box" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <label class="flex items-start gap-3 cursor-pointer">
+                  <input
+                    id="chk-simplest-form"
+                    type="checkbox"
+                    class="mt-1 w-4 h-4 rounded accent-emerald-600 cursor-pointer"
+                  />
+                  <div class="text-xs sm:text-sm text-emerald-950">
+                    <span class="font-bold">✨ Klaim Bonus +5 Poin Bentuk Paling Sederhana</span>
+                    <p class="text-emerald-800 text-xs mt-0.5">
+                      Centang jika jawaban pecahanmu sudah dalam bentuk paling sederhana (diperiksa otomatis sesuai kunci).
+                    </p>
+                  </div>
+                </label>
+              </div>
+
+              <!-- Tombol Kirim Jawaban & Navigasi Soal -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="navigateQuestion(-1)"
+                    class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition cursor-pointer"
+                  >
+                    ← Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    onclick="navigateQuestion(1)"
+                    class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition cursor-pointer"
+                  >
+                    Berikutnya →
+                  </button>
+                </div>
+
+                <button
+                  id="btn-submit-answer"
+                  type="button"
+                  onclick="submitCurrentQuestion()"
+                  class="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-display font-bold text-sm sm:text-base shadow-lg shadow-indigo-500/25 transition cursor-pointer"
+                >
+                  Kunci &amp; Cek Jawaban
+                </button>
+              </div>
+            </div>
+
+            <!-- Umpan Balik Langsung Setelah Menjawab -->
+            <div id="q-feedback-box" class="hidden p-4 sm:p-5 rounded-2xl border space-y-2">
+              <!-- Diisi via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAMPILAN 3: REKAP HASIL AKHIR & APRESIASI GELAR -->
+      <section id="view-summary" class="hidden space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-500 p-6 sm:p-9 text-slate-950 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-block px-3 py-1 rounded-full bg-slate-950/15 font-bold text-xs uppercase tracking-wider">
+                🏆 Hasil Akhir Solo Math Dash (1 JP)
+              </span>
+              <h2 id="summary-student-headline" class="font-display font-bold text-3xl sm:text-4xl">
+                Selamat, Juara!
+              </h2>
+              <p id="summary-student-meta" class="text-sm sm:text-base font-semibold text-slate-900/85">
+                Kelas • No. Absen
+              </p>
+              <div class="pt-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider block text-slate-900/75">Gelar Apresiasi Diraih:</span>
+                <span id="summary-award-title" class="inline-block mt-1 px-4 py-1.5 rounded-2xl bg-slate-950 text-amber-300 font-display font-bold text-lg sm:text-xl shadow">
+                  Grand Math Champion
+                </span>
+                <p id="summary-award-desc" class="text-xs sm:text-sm font-medium text-slate-900 mt-1.5"></p>
+              </div>
+            </div>
+
+            <div class="bg-slate-950 text-white rounded-3xl p-5 sm:p-6 text-center min-w-[180px] shadow-xl">
+              <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Total Skor Akhir</div>
+              <div id="summary-total-score" class="font-display font-bold text-4xl sm:text-5xl text-white mt-1 tabular-nums">0</div>
+              <div id="summary-accuracy-text" class="text-xs text-slate-300 mt-1.5">0/18 Soal Benar</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rincian Per Fase -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="summary-phase-cards">
+          <!-- Diisi via JS -->
+        </div>
+
+        <!-- Pembahasan Seluruh 18 Soal -->
+        <div class="rounded-3xl bg-white p-5 sm:p-7 shadow-xl border border-slate-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900">Pembahasan &amp; Evaluasi 18 Soal</h3>
+              <p class="text-xs sm:text-sm text-slate-600">Tinjau jawabanmu, bonus penyederhanaan pecahan, dan pilihan risiko Fase 4.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                id="btn-kirim-skor"
+                type="button"
+                onclick="triggerManualSendScore()"
+                class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-sm shadow transition cursor-pointer"
+              >
+                📤 Kirim Skor ke Rekap
+              </button>
+              <button
+                type="button"
+                onclick="resetToLobby()"
+                class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-bold text-sm shadow transition cursor-pointer"
+              >
+                Main Lagi / Ganti Peserta
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Sinkronisasi Skor ke Google Sheets -->
+          <div id="sync-status" class="px-4 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs sm:text-sm font-semibold">
+            Menyiapkan sinkronisasi skor ke rekap guru...
+          </div>
+
+          <div id="summary-review-list" class="space-y-3">
+            <!-- Diisi via JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Singkat -->
+    <footer class="border-t border-slate-800 bg-slate-950/80 text-slate-400 text-xs py-4 px-4 text-center">
+      Solo Math Dash (1 JP) • Materi: Bilangan, Pecahan, Geometri &amp; Pemecahan Masalah Sehari-hari (SD Kelas 5 &amp; 6)
+    </footer>
+  </div>
+
+  <!-- Modal Konfirmasi Ulangi (Pengganti confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <h3 class="font-display font-bold text-xl text-slate-900">Ulangi Pertandingan?</h3>
+      <p class="text-sm text-slate-600">
+        Seluruh progres jawaban, Pass Token, dan skor pada sesi ini akan direset ke awal.
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="executeRestart()"
+          class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-display font-bold text-sm cursor-pointer"
+        >
+          Ya, Ulangi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Bank Soal Lengkap Solo Math Dash (1 JP)
+     * 4 Fase, 18 Soal Persis Sesuai Materi & Kunci Jawaban Sebelumnya
+     */
+    const PHASES = [
+      {
+        id: 1,
+        name: "Bilangan",
+        shortName: "1. Bilangan",
+        durationSec: 8 * 60, // 8 menit
+        basePoints: 10,
+        ruleBadge: "+10 Poin / Soal",
+        description: "Operasi hitung campuran, KPK, FPB, pangkat/akar, pola bilangan, dan suhu negatif. Gunakan 1x Pass Token jika macet.",
+        themeClass: "blue",
+        questions: [
+          {
+            id: "F1-1",
+            number: 1,
+            prompt: "Hitunglah hasil dari: 125 + 35 × 4 − 90 = ...",
+            hint: "Tulis bilangan bulat hasilnya (contoh: 175).",
+            keyDisplay: "175",
+            explanation: "Kerjakan perkalian dulu: 35 × 4 = 140. Lalu 125 + 140 − 90 = 265 − 90 = 175.",
+            validator: (raw) => {
+              const num = parseNumberLocale(raw);
+              return { correct: num !== null && Math.abs(num - 175) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F1-2",
+            number: 2,
+            prompt: "Dua lampu hias berkedip setiap 12 detik dan 18 detik. Jika keduanya berkedip bersamaan pada detik ke-0, pada detik ke berapa mereka akan berkedip bersamaan lagi untuk pertama kalinya?",
+            hint: "Tulis angka detik saja atau beserta satuan (contoh: 36 atau 36 detik).",
+            keyDisplay: "36 detik",
+            explanation: "KPK dari 12 dan 18 adalah 36.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 36) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F1-3",
+            number: 3,
+            prompt: "Tentukan FPB dari 36 dan 54.",
+            hint: "Tulis angka FPB-nya (contoh: 18).",
+            keyDisplay: "18",
+            explanation: "Faktor 36: 1, 2, 3, 4, 6, 9, 12, 18, 36; Faktor 54: 1, 2, 3, 6, 9, 18, 27, 54. FPB = 18.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 18) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F1-4",
+            number: 4,
+            prompt: "Hitunglah nilai dari: 8² + √81 = ...",
+            hint: "Tulis hasil penjumlahannya (contoh: 73).",
+            keyDisplay: "73",
+            explanation: "8² = 64 dan √81 = 9; 64 + 9 = 73.",
+            validator: (raw) => {
+              const num = parseNumberLocale(raw);
+              return { correct: num !== null && Math.abs(num - 73) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F1-5",
+            number: 5,
+            prompt: "Lengkapi pola bilangan berikut: 3, 7, 15, 31, ..., ...",
+            hint: "Tuliskan dua bilangan berikutnya, pisahkan dengan koma (contoh: 63, 127).",
+            keyDisplay: "63, 127",
+            explanation: "Pola selisih dikali 2: +4, +8, +16, +32, +64. (31 + 32 = 63; 63 + 64 = 127).",
+            validator: (raw) => {
+              const parts = raw.split(/[,;/\s]+/).map(s => s.trim()).filter(Boolean);
+              if (parts.length < 2) return { correct: false, simplestBonus: false };
+              const n1 = parseNumberLocale(parts[0]);
+              const n2 = parseNumberLocale(parts[1]);
+              return {
+                correct: n1 !== null && n2 !== null && Math.abs(n1 - 63) < 1e-6 && Math.abs(n2 - 127) < 1e-6,
+                simplestBonus: false
+              };
+            }
+          },
+          {
+            id: "F1-6",
+            number: 6,
+            prompt: "Suhu di ruang pendingin mula-mula −4°C. Setelah mesin dinyalakan selama 3 jam, suhu turun 6°C. Berapa suhu ruang pendingin sekarang?",
+            hint: "Tulis suhu dengan tanda minus jika di bawah nol (contoh: -10 atau -10°C).",
+            keyDisplay: "−10°C",
+            explanation: "Suhu turun berarti dikurangi: −4 − 6 = −10°C.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - (-10)) < 1e-6, simplestBonus: false };
+            }
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: "Pecahan",
+        shortName: "2. Pecahan",
+        durationSec: 8 * 60, // 8 menit
+        basePoints: 15,
+        ruleBadge: "+15 Poin (+5 Bentuk Paling Sederhana)",
+        description: "Pecahan, desimal, persen, dan operasi campuran. Dapatkan bonus +5 poin jika jawaban pecahanmu dalam bentuk paling sederhana!",
+        themeClass: "emerald",
+        questions: [
+          {
+            id: "F2-1",
+            number: 1,
+            prompt: "Urutkan bilangan berikut dari yang terkecil ke yang terbesar: 0,65 ; 3/5 ; 70% ; 1/2",
+            hint: "Urutkan dari terkecil ke terbesar, pisahkan dengan koma atau titik koma (contoh: 1/2, 3/5, 0,65, 70%).",
+            keyDisplay: "1/2 ; 3/5 ; 0,65 ; 70%",
+            explanation: "Ubah ke desimal: 1/2 = 0,50; 3/5 = 0,60; 0,65; 70% = 0,70.",
+            validator: (raw) => {
+              const tokens = raw.split(/[;,]+/).map(t => t.trim()).filter(Boolean);
+              if (tokens.length !== 4) return { correct: false, simplestBonus: false };
+              const vals = tokens.map(parseFractionOrPercentOrDecimal);
+              if (vals.some(v => v === null)) return { correct: false, simplestBonus: false };
+              const expected = [0.5, 0.6, 0.65, 0.7];
+              const ok = vals.every((v, idx) => Math.abs(v - expected[idx]) < 1e-6);
+              return { correct: ok, simplestBonus: false };
+            }
+          },
+          {
+            id: "F2-2",
+            number: 2,
+            prompt: "Hitunglah hasil dari: 3/4 + 2/5 = ...",
+            hint: "Boleh tulis pecahan campuran (1 3/20) atau pecahan biasa (23/20). Bentuk paling sederhana mendapat bonus +5 poin!",
+            keyDisplay: "1 3/20 (atau 23/20)",
+            explanation: "Samakan penyebut ke 20: 15/20 + 8/20 = 23/20 = 1 3/20.",
+            validator: (raw) => {
+              const val = parseFractionOrPercentOrDecimal(raw);
+              const correct = val !== null && Math.abs(val - 1.15) < 1e-6;
+              const cleaned = raw.replace(/\s+/g, "");
+              const isSimplest = correct && (cleaned === "13/20" || cleaned === "23/20");
+              return { correct, simplestBonus: isSimplest };
+            }
+          },
+          {
+            id: "F2-3",
+            number: 3,
+            prompt: "Hitunglah hasil dari: 1 1/2 × 4/9 = ...",
+            hint: "Tulis dalam bentuk pecahan paling sederhana (contoh: 2/3) untuk mendapat bonus +5 poin!",
+            keyDisplay: "2/3",
+            explanation: "3/2 × 4/9 = 12/18 = 2/3 (paling sederhana).",
+            validator: (raw) => {
+              const val = parseFractionOrPercentOrDecimal(raw);
+              const correct = val !== null && Math.abs(val - (2 / 3)) < 1e-5;
+              const cleaned = raw.replace(/\s+/g, "");
+              const isSimplest = correct && cleaned === "2/3";
+              return { correct, simplestBonus: isSimplest };
+            }
+          },
+          {
+            id: "F2-4",
+            number: 4,
+            prompt: "Sebuah kantong berisi 40 kelereng. Sebanyak 25% berwarna merah dan 2/5 berwarna biru. Berapa banyak kelereng berwarna merah dan biru jika digabungkan?",
+            hint: "Tulis jumlah kelereng (contoh: 26 atau 26 kelereng).",
+            keyDisplay: "26 kelereng",
+            explanation: "Merah: 25% × 40 = 10; Biru: 2/5 × 40 = 16. Total = 10 + 16 = 26.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 26) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F2-5",
+            number: 5,
+            prompt: "Hitunglah hasil dari: 2,4 − 3/4 = ... (tulis dalam bentuk desimal).",
+            hint: "Gunakan koma atau titik untuk desimal (contoh: 1,65).",
+            keyDisplay: "1,65",
+            explanation: "3/4 = 0,75; 2,40 − 0,75 = 1,65.",
+            validator: (raw) => {
+              const val = parseFractionOrPercentOrDecimal(raw);
+              return { correct: val !== null && Math.abs(val - 1.65) < 1e-6, simplestBonus: false };
+            }
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: "Geometri",
+        shortName: "3. Geometri",
+        durationSec: 9 * 60, // 9 menit
+        basePoints: 20,
+        ruleBadge: "+20 Poin / Soal • Wajib Sketsa Buram",
+        description: "Keliling, luas, volume air (liter), sudut segitiga, dan luas gabungan. Wajib menggambar sketsa ukuran di kertas buram!",
+        themeClass: "amber",
+        requireSketchReminder: true,
+        questions: [
+          {
+            id: "F3-1",
+            number: 1,
+            prompt: "Sebuah persegi panjang memiliki panjang 18 cm dan lebar 11 cm. Berapa keliling dan luas persegi panjang tersebut?",
+            hint: "Tuliskan keliling dan luasnya (contoh: Keliling 58 cm, Luas 198 cm² atau 58 dan 198).",
+            keyDisplay: "Keliling = 58 cm, Luas = 198 cm²",
+            explanation: "K = 2 × (18 + 11) = 58 cm; L = 18 × 11 = 198 cm².",
+            validator: (raw) => {
+              const nums = extractAllNumbers(raw);
+              const has58 = nums.some(n => Math.abs(n - 58) < 1e-6);
+              const has198 = nums.some(n => Math.abs(n - 198) < 1e-6);
+              return { correct: has58 && has198, simplestBonus: false };
+            }
+          },
+          {
+            id: "F3-2",
+            number: 2,
+            prompt: "Sebuah akuarium berbentuk balok berukuran panjang 40 cm, lebar 25 cm, dan tinggi 30 cm. Jika air diisi hingga setengah tinggi akuarium, berapa volume air di dalamnya (dalam liter)?",
+            hint: "Jawab dalam satuan liter (contoh: 15 atau 15 liter).",
+            keyDisplay: "15 liter",
+            explanation: "Volume total = 40 × 25 × 30 = 30.000 cm³. Setengahnya = 15.000 cm³. Karena 1 liter = 1.000 cm³, hasilnya 15 liter.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 15) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F3-3",
+            number: 3,
+            prompt: "Perhatikan segitiga ABC dengan besar ∠A = 55° dan ∠B = 65°. Berapa besar ∠C?",
+            hint: "Tulis besar sudut dalam derajat (contoh: 60 atau 60°).",
+            keyDisplay: "60°",
+            explanation: "Jumlah sudut segitiga = 180°. ∠C = 180° − (55° + 65°) = 180° − 120° = 60°.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 60) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F3-4",
+            number: 4,
+            prompt: "Sebuah taman berbentuk gabungan persegi panjang berukuran 14 m × 10 m dan setengah lingkaran berdiameter 10 m yang menempel pada sisi lebar 10 m di bagian luar. Hitunglah luas seluruh taman tersebut! (Gunakan π = 3,14 atau 22/7 sesuai perhitunganmu).",
+            hint: "Tulis luas taman dalam m² (contoh: 179,25).",
+            keyDisplay: "179,25 m²",
+            explanation: "Luas persegi panjang = 14 × 10 = 140 m². Jari-jari r = 5 m. Luas setengah lingkaran = 1/2 × 3,14 × 5 × 5 = 39,25 m². Total = 140 + 39,25 = 179,25 m².",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 179.25) < 0.05, simplestBonus: false };
+            }
+          }
+        ]
+      },
+      {
+        id: 4,
+        name: "Pemecahan Masalah Sehari-hari",
+        shortName: "4. Masalah",
+        durationSec: 9 * 60, // 9 menit
+        basePoints: 15,
+        ruleBadge: "Pilih AMAN (+15) atau TANTANG (+30)",
+        description: "Soal cerita kontekstual! Tentukan pilihan AMAN (+15) atau TANTANG (+30) sebelum menjawab. Salah/kosong bernilai 0 (tidak minus).",
+        themeClass: "rose",
+        isRiskPhase: true,
+        questions: [
+          {
+            id: "F4-1",
+            number: 1,
+            prompt: "Rani membeli 3 buku tulis seharga Rp8.500 per buah dan 2 pulpen seharga Rp4.000 per buah. Ia membayar dengan uang Rp50.000. Berapa uang kembalian Rani?",
+            hint: "Tulis nominal uang kembalian (contoh: 16500 atau Rp16.500).",
+            keyDisplay: "Rp16.500",
+            explanation: "Buku: 3 × 8.500 = 25.500; Pulpen: 2 × 4.000 = 8.000; Total = 33.500. Kembalian = 50.000 − 33.500 = 16.500.",
+            validator: (raw) => {
+              const num = parseIndonesianCurrencyOrNumber(raw);
+              return { correct: num !== null && Math.abs(num - 16500) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F4-2",
+            number: 2,
+            prompt: "Jarak rumah ke sekolah pada denah berskala 1 : 25.000 adalah 8 cm. Jika Dito bersepeda dengan kecepatan rata-rata 10 km/jam, berapa menit waktu tempuh Dito dari rumah ke sekolah?",
+            hint: "Tulis waktu tempuh dalam menit (contoh: 12 atau 12 menit).",
+            keyDisplay: "12 menit",
+            explanation: "Jarak sebenarnya = 8 × 25.000 cm = 200.000 cm = 2 km. Waktu = 2 km / (10 km/jam) = 0,2 jam = 0,2 × 60 menit = 12 menit.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 12) < 1e-6, simplestBonus: false };
+            }
+          },
+          {
+            id: "F4-3",
+            number: 3,
+            prompt: "Sebuah bak mandi berkapasitas 120 liter. Keran A mengalirkan air 6 liter/menit, sedangkan keran B mengalirkan air 4 liter/menit. Jika kedua keran dibuka bersamaan sejak bak kosong, berapa menit bak tersebut akan penuh?",
+            hint: "Tulis waktu dalam menit (contoh: 12 atau 12 menit).",
+            keyDisplay: "12 menit",
+            explanation: "Debit gabungan = 6 + 4 = 10 liter/menit. Waktu penuh = 120 / 10 = 12 menit.",
+            validator: (raw) => {
+              const num = extractFirstNumber(raw);
+              return { correct: num !== null && Math.abs(num - 12) < 1e-6, simplestBonus: false };
+            }
+          }
+        ]
+      }
+    ];
+
+    /**
+     * State Aplikasi
+     */
+    let state = {
+      view: "lobby", // 'lobby' | 'arena' | 'summary'
+      student: { name: "", grade: "Kelas 5", absen: "" },
+      phaseIndex: 0,
+      questionIndex: 0,
+      timeRemaining: PHASES[0].durationSec,
+      timerPaused: false,
+      passTokenUsed: [false, false, false, false],
+      phaseCompleted: [false, false, false, false],
+      // Menyimpan status tiap soal: { answered, skipped, correct, simplestBonus, riskMode ('AMAN'|'TANTANG'), pointsEarned, userAnswer }
+      answers: {}
+    };
+
+    let timerIntervalId = null;
+
+    // Inisialisasi awal saat halaman dimuat
+    document.addEventListener("DOMContentLoaded", () => {
+      initAnswersState();
+      renderPhaseStepper();
+      renderView();
+      startTimerLoop();
+    });
+
+    function initAnswersState() {
+      const nextAnswers = {};
+      PHASES.forEach((phase, pIdx) => {
+        phase.questions.forEach((q) => {
+          nextAnswers[q.id] = {
+            answered: false,
+            skipped: false,
+            correct: false,
+            simplestBonus: false,
+            riskMode: pIdx === 3 ? "AMAN" : null,
+            pointsEarned: 0,
+            userAnswer: ""
+          };
+        });
+      });
+      state.answers = nextAnswers;
+    }
+
+    /**
+     * Helper Parsing Angka, Pecahan, Persen, dan Rupiah Indonesia
+     */
+    function parseNumberLocale(str) {
+      if (!str || typeof str !== "string") return null;
+      let cleaned = str.trim().replace(/\s+/g, "");
+      // Jika ada koma dan titik, tentukan pemisah desimal
+      if (cleaned.includes(",") && cleaned.includes(".")) {
+        if (cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")) {
+          cleaned = cleaned.replace(/\./g, "").replace(",", ".");
+        } else {
+          cleaned = cleaned.replace(/,/g, "");
+        }
+      } else if (cleaned.includes(",")) {
+        // Jika hanya ada koma, ubah koma jadi titik desimal
+        cleaned = cleaned.replace(",", ".");
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseIndonesianCurrencyOrNumber(str) {
+      if (!str || typeof str !== "string") return null;
+      let cleaned = str.toLowerCase().replace(/rp/g, "").replace(/\s+/g, "").trim();
+      // Hapus titik pemisah ribuan jika format 16.500
+      if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+        cleaned = cleaned.replace(/\./g, "");
+      } else if (/^\d{1,3}(,\d{3})+$/.test(cleaned)) {
+        cleaned = cleaned.replace(/,/g, "");
+      } else {
+        cleaned = cleaned.replace(",", ".");
+      }
+      const num = extractFirstNumber(cleaned);
+      return num;
+    }
+
+    function extractFirstNumber(str) {
+      if (!str || typeof str !== "string") return null;
+      const match = str.match(/[−-]?\d+(?:[.,]\d+)?/);
+      if (!match) return null;
+      const normalized = match[0].replace("−", "-").replace(",", ".");
+      const n = Number(normalized);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function extractAllNumbers(str) {
+      if (!str || typeof str !== "string") return [];
+      const matches = str.match(/[−-]?\d+(?:[.,]\d+)?/g);
+      if (!matches) return [];
+      return matches
+        .map(m => Number(m.replace("−", "-").replace(",", ".")))
+        .filter(n => Number.isFinite(n));
+    }
+
+    function parseFractionOrPercentOrDecimal(token) {
+      if (!token || typeof token !== "string") return null;
+      let t = token.trim().replace("−", "-");
+      if (!t) return null;
+
+      // Persen, misal 70% atau 25%
+      if (t.endsWith("%")) {
+        const pct = parseNumberLocale(t.slice(0, -1));
+        return pct !== null ? pct / 100 : null;
+      }
+
+      // Pecahan campuran, misal "1 1/2" atau "1 3/20"
+      const mixedMatch = t.match(/^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+      if (mixedMatch) {
+        const whole = Number(mixedMatch[1]);
+        const num = Number(mixedMatch[2]);
+        const den = Number(mixedMatch[3]);
+        if (den === 0) return null;
+        return whole >= 0 ? whole + num / den : whole - num / den;
+      }
+
+      // Pecahan biasa, misal "3/4" atau "23/20"
+      const fracMatch = t.match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
+      if (fracMatch) {
+        const num = Number(fracMatch[1]);
+        const den = Number(fracMatch[2]);
+        if (den === 0) return null;
+        return num / den;
+      }
+
+      // Desimal atau bilangan bulat
+      return parseNumberLocale(t);
+    }
+
+    /**
+     * Timer Loop Per Fase
+     */
+    function startTimerLoop() {
+      if (timerIntervalId) clearInterval(timerIntervalId);
+      timerIntervalId = setInterval(() => {
+        if (state.view === "arena" && !state.timerPaused) {
+          if (state.timeRemaining > 0) {
+            state.timeRemaining -= 1;
+            updateTimerDisplay();
+          } else {
+            showToast("⏰ Waktu fase habis! Fase otomatis diselesaikan.", "amber");
+            completeCurrentPhase(true);
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(state.timeRemaining / 60);
+      const secs = state.timeRemaining % 60;
+      const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      const displayEl = document.getElementById("timer-display");
+      const boxEl = document.getElementById("timer-box");
+
+      if (displayEl) displayEl.textContent = formatted;
+      if (boxEl) {
+        if (state.timeRemaining <= 60 && state.view === "arena") {
+          boxEl.classList.add("timer-urgent", "border-rose-400", "bg-rose-950");
+          displayEl.classList.remove("text-amber-300");
+          displayEl.classList.add("text-rose-300");
+        } else {
+          boxEl.classList.remove("timer-urgent", "border-rose-400", "bg-rose-950");
+          displayEl.classList.add("text-amber-300");
+          displayEl.classList.remove("text-rose-300");
+        }
+      }
+    }
+
+    function toggleTimerPause() {
+      if (state.view !== "arena") return;
+      state.timerPaused = !state.timerPaused;
+      const btn = document.getElementById("btn-toggle-timer");
+      if (btn) btn.textContent = state.timerPaused ? "Lanjut" : "Jeda";
+      showToast(state.timerPaused ? "Timer dijeda." : "Timer berjalan kembali!", "indigo");
+    }
+
+    /**
+     * Navigasi & Alur Race
+     */
+    function startRace() {
+      const nameInput = document.getElementById("input-student-name");
+      const gradeSelect = document.getElementById("select-student-grade");
+      const absenInput = document.getElementById("input-student-absen");
+
+      const studentName = nameInput && nameInput.value.trim() ? nameInput.value.trim() : "Peserta Math Dash";
+      const studentGrade = gradeSelect ? gradeSelect.value : "Kelas 5";
+      const studentAbsen = absenInput && absenInput.value.trim() ? absenInput.value.trim() : "-";
+
+      state.student = { name: studentName, grade: studentGrade, absen: studentAbsen };
+      state.view = "arena";
+      state.phaseIndex = 0;
+      state.questionIndex = 0;
+      state.timeRemaining = PHASES[0].durationSec;
+      state.timerPaused = false;
+
+      const pauseBtn = document.getElementById("btn-toggle-timer");
+      if (pauseBtn) pauseBtn.textContent = "Jeda";
+
+      hideToast();
+      renderView();
+      showToast(`Selamat bertanding, ${studentName} (${studentGrade})! Semangat menaklukkan Fase 1.`, "emerald");
+    }
+
+    function enterPhase(pIdx) {
+      state.phaseIndex = pIdx;
+      state.questionIndex = 0;
+      state.timeRemaining = PHASES[pIdx].durationSec;
+      state.timerPaused = false;
+      const pauseBtn = document.getElementById("btn-toggle-timer");
+      if (pauseBtn) pauseBtn.textContent = "Jeda";
+      renderView();
+    }
+
+    function completeCurrentPhase(autoByTimer) {
+      const currentPhase = PHASES[state.phaseIndex];
+      state.phaseCompleted[state.phaseIndex] = true;
+
+      if (state.phaseIndex < PHASES.length - 1) {
+        const nextIdx = state.phaseIndex + 1;
+        const nextPhase = PHASES[nextIdx];
+        enterPhase(nextIdx);
+        if (!autoByTimer) {
+          showToast(`${currentPhase.name} selesai! Selamat datang di ${nextPhase.name}.`, "indigo");
+        }
+      } else {
+        finishAllPhases();
+      }
+    }
+
+    function finishAllPhases() {
+      state.view = "summary";
+      state.timerPaused = true;
+      renderView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // Kirim skor otomatis ke Google Sheets saat layar rekap akhir terbuka
+      kirimSkorKeSheets({
+        nama: state.student.name,
+        kelas: state.student.grade,
+        fase1: calculatePhaseScore(0),
+        fase2: calculatePhaseScore(1),
+        fase3: calculatePhaseScore(2),
+        fase4: calculatePhaseScore(3)
+      });
+    }
+
+    function triggerManualSendScore() {
+      kirimSkorKeSheets({
+        nama: state.student.name,
+        kelas: state.student.grade,
+        fase1: calculatePhaseScore(0),
+        fase2: calculatePhaseScore(1),
+        fase3: calculatePhaseScore(2),
+        fase4: calculatePhaseScore(3)
+      });
+    }
+
+    const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzrD5adOMn0cvu5tNP855j64vvUkw--zz9EEDHQYuwkssz7z3kMWgt4fRNMGP376xlo9Q/exec";
+
+    /**
+     * Mengirim hasil skor Solo Math Dash ke Google Sheets via POST.
+     */
+    async function kirimSkorKeSheets(hasil) {
+      const statusEl = document.getElementById("sync-status");
+      const tombolKirim = document.getElementById("btn-kirim-skor");
+
+      const payload = {
+        nama: (hasil?.nama || "").trim(),
+        kelas: (hasil?.kelas || "").trim(),
+        fase1: Number(hasil?.fase1) || 0,
+        fase2: Number(hasil?.fase2) || 0,
+        fase3: Number(hasil?.fase3) || 0,
+        fase4: Number(hasil?.fase4) || 0
+      };
+
+      if (!payload.nama || !payload.kelas) {
+        if (statusEl) {
+          statusEl.textContent = "Lengkapi nama dan kelas terlebih dahulu sebelum mengirim skor.";
+        }
+        return { ok: false, reason: "missing_identity" };
+      }
+
+      try {
+        if (tombolKirim) tombolKirim.disabled = true;
+        if (statusEl) {
+          statusEl.textContent = `Mengirim skor ${payload.nama} (${payload.kelas}) ke Google Sheets...`;
+        }
+
+        await fetch(GOOGLE_SHEETS_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (statusEl) {
+          statusEl.textContent = `Skor ${payload.nama} (${payload.kelas}) berhasil dikirim ke rekap guru.`;
+        }
+        showToast("📤 Skor berhasil dikirim ke Google Sheets!", "emerald");
+        return { ok: true };
+      } catch (error) {
+        console.error("Gagal mengirim skor ke Google Sheets:", error);
+        if (statusEl) {
+          statusEl.textContent = "Gagal mengirim skor. Periksa koneksi internet lalu klik 'Kirim Skor ke Rekap'.";
+        }
+        showToast("Gagal mengirim skor. Coba klik tombol Kirim Skor ke Rekap.", "rose");
+        return { ok: false, reason: "network_error" };
+      } finally {
+        if (tombolKirim) tombolKirim.disabled = false;
+      }
+    }
+
+    function confirmRestartModal() {
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirm-modal").classList.add("hidden");
+    }
+
+    function executeRestart() {
+      closeConfirmModal();
+      resetToLobby();
+    }
+
+    function resetToLobby() {
+      initAnswersState();
+      state.view = "lobby";
+      state.phaseIndex = 0;
+      state.questionIndex = 0;
+      state.timeRemaining = PHASES[0].durationSec;
+      state.timerPaused = false;
+      state.passTokenUsed = [false, false, false, false];
+      state.phaseCompleted = [false, false, false, false];
+      hideToast();
+      renderView();
+    }
+
+    /**
+     * Aksi Soal: Pass Token, Risiko Fase 4, dan Kirim Jawaban
+     */
+    function usePassToken() {
+      const pIdx = state.phaseIndex;
+      if (state.passTokenUsed[pIdx]) {
+        showToast("Pass Token pada fase ini sudah digunakan.", "amber");
+        return;
+      }
+
+      const phase = PHASES[pIdx];
+      const q = phase.questions[state.questionIndex];
+      const ansState = state.answers[q.id];
+
+      if (ansState.answered || ansState.skipped) {
+        showToast("Soal ini sudah selesai. Pilih soal lain untuk memakai Pass Token.", "amber");
+        return;
+      }
+
+      state.passTokenUsed[pIdx] = true;
+      ansState.skipped = true;
+      ansState.answered = false;
+      ansState.correct = false;
+      ansState.simplestBonus = false;
+      ansState.pointsEarned = 0;
+      ansState.userAnswer = "(Dilewati dengan Pass Token)";
+
+      // Pindah otomatis ke soal berikutnya yang belum selesai jika ada
+      const nextUnfinished = phase.questions.findIndex((item, idx) => {
+        const st = state.answers[item.id];
+        return idx !== state.questionIndex && !st.answered && !st.skipped;
+      });
+      if (nextUnfinished !== -1) {
+        state.questionIndex = nextUnfinished;
+      }
+
+      renderArena();
+      updateScoreHeader();
+      showToast(`🎟️ Pass Token digunakan! Soal #${q.number} dilewati tanpa penalti.`, "amber");
+    }
+
+    function selectRiskMode(mode) {
+      if (state.phaseIndex !== 3) return;
+      const q = PHASES[3].questions[state.questionIndex];
+      const ansState = state.answers[q.id];
+      if (ansState.answered) {
+        showToast("Pilihan risiko sudah dikunci karena soal sudah dijawab.", "indigo");
+        return;
+      }
+      ansState.riskMode = mode;
+      renderQuestionCard();
+    }
+
+    function navigateQuestion(delta) {
+      const phase = PHASES[state.phaseIndex];
+      const nextIdx = state.questionIndex + delta;
+      if (nextIdx < 0) {
+        showToast("Ini soal pertama di fase ini.", "indigo");
+        return;
+      }
+      if (nextIdx >= phase.questions.length) {
+        showToast("Ini soal terakhir di fase ini. Klik 'Selesaikan Fase →' bila sudah siap.", "indigo");
+        return;
+      }
+      state.questionIndex = nextIdx;
+      renderArena();
+    }
+
+    function jumpToQuestion(qIdx) {
+      state.questionIndex = qIdx;
+      renderArena();
+    }
+
+    function submitCurrentQuestion() {
+      const phase = PHASES[state.phaseIndex];
+      const q = phase.questions[state.questionIndex];
+      const ansState = state.answers[q.id];
+      const inputEl = document.getElementById("q-answer-input");
+      const rawAnswer = inputEl ? inputEl.value.trim() : "";
+
+      if (!rawAnswer) {
+        showToast("Silakan ketik jawabanmu terlebih dahulu sebelum mengunci jawaban.", "amber");
+        return;
+      }
+
+      const evalResult = q.validator(rawAnswer);
+      const simplifyCheckbox = document.getElementById("chk-simplest-form");
+      const claimedSimplest = Boolean(simplifyCheckbox && simplifyCheckbox.checked);
+
+      let points = 0;
+      let earnedSimplestBonus = false;
+
+      if (evalResult.correct) {
+        if (state.phaseIndex === 3) {
+          // Fase 4: AMAN +15 atau TANTANG +30
+          points = ansState.riskMode === "TANTANG" ? 30 : 15;
+        } else {
+          points = phase.basePoints;
+        }
+
+        // Fase 2: Bonus +5 poin jika bentuk paling sederhana
+        if (state.phaseIndex === 1 && evalResult.simplestBonus) {
+          earnedSimplestBonus = true;
+          points += 5;
+        }
+      } else {
+        points = 0;
+      }
+
+      ansState.answered = true;
+      ansState.skipped = false;
+      ansState.correct = evalResult.correct;
+      ansState.simplestBonus = earnedSimplestBonus;
+      ansState.pointsEarned = points;
+      ansState.userAnswer = rawAnswer;
+
+      updateScoreHeader();
+      renderQuestionNav();
+      renderQuestionCard();
+
+      if (evalResult.correct) {
+        const bonusText = earnedSimplestBonus ? " (+5 Bonus Bentuk Paling Sederhana!)" : "";
+        const unclaimedNote = (state.phaseIndex === 1 && claimedSimplest && !earnedSimplestBonus)
+          ? " (Catatan: bentuk pecahannya belum paling sederhana untuk bonus +5)"
+          : "";
+        showToast(`✅ Tepat! Kamu mendapat +${points} poin${bonusText}.${unclaimedNote}`, "emerald");
+      } else {
+        showToast(`❌ Belum tepat (0 poin). Lihat pembahasan singkat di bawah soal.`, "rose");
+      }
+    }
+
+    /**
+     * Perhitungan Skor
+     */
+    function calculatePhaseScore(pIdx) {
+      const phase = PHASES[pIdx];
+      return phase.questions.reduce((sum, q) => sum + (state.answers[q.id]?.pointsEarned || 0), 0);
+    }
+
+    function calculateTotalScore() {
+      return PHASES.reduce((total, _, idx) => total + calculatePhaseScore(idx), 0);
+    }
+
+    function updateScoreHeader() {
+      const total = calculateTotalScore();
+      const scoreEl = document.getElementById("live-score");
+      if (scoreEl) scoreEl.textContent = String(total);
+    }
+
+    /**
+     * Render Tampilan Utama
+     */
+    function renderView() {
+      const lobbyEl = document.getElementById("view-lobby");
+      const arenaEl = document.getElementById("view-arena");
+      const summaryEl = document.getElementById("view-summary");
+      const subtitleEl = document.getElementById("header-subtitle");
+
+      lobbyEl.classList.add("hidden");
+      arenaEl.classList.add("hidden");
+      summaryEl.classList.add("hidden");
+
+      renderPhaseStepper();
+      updateScoreHeader();
+      updateTimerDisplay();
+
+      if (state.view === "lobby") {
+        lobbyEl.classList.remove("hidden");
+        subtitleEl.textContent = "Lobi & Briefing • 4 Fase • SD Kelas 5 & 6";
+      } else if (state.view === "arena") {
+        arenaEl.classList.remove("hidden");
+        subtitleEl.textContent = `${state.student.name} (${state.student.grade}) • ${PHASES[state.phaseIndex].name}`;
+        renderArena();
+      } else if (state.view === "summary") {
+        summaryEl.classList.remove("hidden");
+        subtitleEl.textContent = `Rekap Akhir • ${state.student.name} (${state.student.grade})`;
+        renderSummary();
+      }
+    }
+
+    function renderPhaseStepper() {
+      const grid = document.getElementById("phase-stepper-grid");
+      if (!grid) return;
+
+      grid.innerHTML = PHASES.map((p, idx) => {
+        const isActive = state.view === "arena" && state.phaseIndex === idx;
+        const isDone = state.phaseCompleted[idx] || state.view === "summary";
+        const pScore = calculatePhaseScore(idx);
+
+        let classes = "px-2.5 py-2 rounded-xl text-left transition border ";
+        if (isActive) {
+          classes += "bg-indigo-600 border-indigo-400 text-white shadow";
+        } else if (isDone) {
+          classes += "bg-emerald-950/70 border-emerald-500/40 text-emerald-200";
+        } else {
+          classes += "bg-slate-800/70 border-slate-700/80 text-slate-300";
+        }
+
+        return `
+          <div class="${classes}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-display font-bold text-xs sm:text-sm truncate">${p.shortName}</span>
+              <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-black/25 tabular-nums">${pScore}pt</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderArena() {
+      const phase = PHASES[state.phaseIndex];
+      document.getElementById("phase-badge").textContent = `Fase ${phase.id} dari ${PHASES.length}`;
+      document.getElementById("phase-rule-pill").textContent = phase.ruleBadge;
+      document.getElementById("phase-title").textContent = `Fase ${phase.id}: ${phase.name}`;
+      document.getElementById("phase-description").textContent = phase.description;
+
+      const tokenUsed = state.passTokenUsed[state.phaseIndex];
+      const tokenStatusEl = document.getElementById("pass-token-status");
+      const tokenBtnEl = document.getElementById("btn-use-pass-token");
+
+      if (tokenUsed) {
+        tokenStatusEl.textContent = "🎟️ Pass Token: Sudah Terpakai";
+        tokenStatusEl.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600";
+        tokenBtnEl.disabled = true;
+      } else {
+        tokenStatusEl.textContent = "🎟️ Pass Token: Tersedia (1x)";
+        tokenStatusEl.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+        tokenBtnEl.disabled = false;
+      }
+
+      document.getElementById("current-phase-score").textContent = `${calculatePhaseScore(state.phaseIndex)} pt`;
+      document.getElementById("sidebar-student-info").textContent =
+        `${state.student.name} • ${state.student.grade} (Absen ${state.student.absen})`;
+
+      const finishBtn = document.getElementById("btn-finish-phase");
+      finishBtn.textContent = state.phaseIndex === PHASES.length - 1
+        ? "Selesai & Lihat Hasil 🏆"
+        : "Selesaikan Fase →";
+
+      renderQuestionNav();
+      renderQuestionCard();
+    }
+
+    function renderQuestionNav() {
+      const phase = PHASES[state.phaseIndex];
+      const navGrid = document.getElementById("question-nav-grid");
+      let finishedCount = 0;
+
+      navGrid.innerHTML = phase.questions.map((q, idx) => {
+        const st = state.answers[q.id];
+        if (st.answered || st.skipped) finishedCount += 1;
+
+        const isCurrent = idx === state.questionIndex;
+        let btnClass = "py-2.5 px-2 rounded-2xl font-display font-bold text-xs sm:text-sm border transition cursor-pointer flex items-center justify-center gap-1 ";
+
+        if (isCurrent) {
+          btnClass += "ring-2 ring-indigo-500 border-indigo-600 bg-indigo-50 text-indigo-900";
+        } else if (st.answered && st.correct) {
+          btnClass += "bg-emerald-50 border-emerald-300 text-emerald-800";
+        } else if (st.answered && !st.correct) {
+          btnClass += "bg-rose-50 border-rose-300 text-rose-800";
+        } else if (st.skipped) {
+          btnClass += "bg-amber-50 border-amber-300 text-amber-800";
+        } else {
+          btnClass += "bg-white border-slate-200 text-slate-700 hover:bg-slate-50";
+        }
+
+        const icon = st.answered ? (st.correct ? "✓" : "✕") : (st.skipped ? "🎟️" : "");
+        return `
+          <button type="button" onclick="jumpToQuestion(${idx})" class="${btnClass}">
+            <span>#${q.number}</span>
+            <span class="text-xs">${icon}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("phase-progress-text").textContent =
+        `${finishedCount}/${phase.questions.length} Selesai`;
+    }
+
+    function renderQuestionCard() {
+      const phase = PHASES[state.phaseIndex];
+      const q = phase.questions[state.questionIndex];
+      const st = state.answers[q.id];
+
+      document.getElementById("q-number-badge").textContent = `Soal #${q.number}`;
+      document.getElementById("q-prompt-text").textContent = q.prompt;
+      document.getElementById("q-input-hint").textContent = q.hint;
+
+      // Info poin soal
+      const qPointsInfo = document.getElementById("q-points-info");
+      if (state.phaseIndex === 3) {
+        const ptsLabel = st.riskMode === "TANTANG" ? "+30 poin" : "+15 poin";
+        qPointsInfo.textContent = `Mode ${st.riskMode}: ${ptsLabel}`;
+      } else if (state.phaseIndex === 1) {
+        qPointsInfo.textContent = `Nilai: +${phase.basePoints} poin (+5 sederhana)`;
+      } else {
+        qPointsInfo.textContent = `Nilai: +${phase.basePoints} poin`;
+      }
+
+      // Status badge soal
+      const statusBadge = document.getElementById("q-status-badge");
+      if (st.answered) {
+        statusBadge.textContent = st.correct ? `Benar (+${st.pointsEarned} pt)` : "Salah (0 pt)";
+        statusBadge.className = st.correct
+          ? "px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"
+          : "px-3 py-1 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold";
+      } else if (st.skipped) {
+        statusBadge.textContent = "Dilewati (Pass Token)";
+        statusBadge.className = "px-3 py-1 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold";
+      } else {
+        statusBadge.textContent = "Belum Dijawab";
+        statusBadge.className = "px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold";
+      }
+
+      // Pengingat sketsa Fase 3
+      const sketchBox = document.getElementById("sketch-reminder-box");
+      sketchBox.classList.toggle("hidden", !phase.requireSketchReminder);
+
+      // Pilihan Risiko Fase 4
+      const riskBox = document.getElementById("risk-selector-box");
+      const safeBtn = document.getElementById("btn-risk-safe");
+      const chalBtn = document.getElementById("btn-risk-challenge");
+      const riskNote = document.getElementById("risk-locked-note");
+
+      if (phase.isRiskPhase) {
+        riskBox.classList.remove("hidden");
+        safeBtn.className = st.riskMode === "AMAN"
+          ? "p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-emerald-50 border-emerald-600 shadow-sm"
+          : "p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-white border-slate-200 hover:border-emerald-400";
+        chalBtn.className = st.riskMode === "TANTANG"
+          ? "p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-rose-100 border-rose-600 shadow-sm"
+          : "p-3 rounded-2xl border-2 text-left transition cursor-pointer bg-white border-slate-200 hover:border-rose-400";
+        safeBtn.disabled = st.answered;
+        chalBtn.disabled = st.answered;
+        riskNote.textContent = st.answered ? `Terkunci: ${st.riskMode}` : "Bisa diubah sebelum kirim";
+      } else {
+        riskBox.classList.add("hidden");
+      }
+
+      // Bonus penyederhanaan pecahan Fase 2
+      const simplifyBox = document.getElementById("simplify-bonus-box");
+      const simplifyChk = document.getElementById("chk-simplest-form");
+      if (state.phaseIndex === 1) {
+        simplifyBox.classList.remove("hidden");
+        simplifyChk.checked = Boolean(st.simplestBonus);
+        simplifyChk.disabled = st.answered;
+      } else {
+        simplifyBox.classList.add("hidden");
+      }
+
+      // Input jawaban & tombol submit
+      const inputEl = document.getElementById("q-answer-input");
+      const submitBtn = document.getElementById("btn-submit-answer");
+      if (st.answered) {
+        inputEl.value = st.userAnswer;
+        inputEl.disabled = true;
+        submitBtn.textContent = "Sudah Dikunci ✓";
+        submitBtn.disabled = true;
+        submitBtn.classList.add("opacity-60", "cursor-not-allowed");
+      } else if (st.skipped) {
+        inputEl.value = "";
+        inputEl.disabled = true;
+        submitBtn.textContent = "Dilewati Token";
+        submitBtn.disabled = true;
+        submitBtn.classList.add("opacity-60", "cursor-not-allowed");
+      } else {
+        inputEl.value = st.userAnswer || "";
+        inputEl.disabled = false;
+        submitBtn.textContent = "Kunci & Cek Jawaban";
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      }
+
+      // Kotak umpan balik setelah menjawab atau melewati
+      const feedbackBox = document.getElementById("q-feedback-box");
+      if (st.answered) {
+        feedbackBox.classList.remove("hidden");
+        if (st.correct) {
+          feedbackBox.className = "p-4 sm:p-5 rounded-2xl border bg-emerald-50 border-emerald-300 text-emerald-950 space-y-1.5";
+          const bonusBadge = st.simplestBonus
+            ? `<span class="inline-block ml-2 px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">+5 Bonus Bentuk Paling Sederhana</span>`
+            : "";
+          feedbackBox.innerHTML = `
+            <div class="font-display font-bold text-base">🎉 Jawaban Benar! (+${st.pointsEarned} Poin)${bonusBadge}</div>
+            <p class="text-xs sm:text-sm text-emerald-900"><strong>Kunci:</strong> ${q.keyDisplay} — ${q.explanation}</p>
+          `;
+        } else {
+          feedbackBox.className = "p-4 sm:p-5 rounded-2xl border bg-rose-50 border-rose-300 text-rose-950 space-y-1.5";
+          feedbackBox.innerHTML = `
+            <div class="font-display font-bold text-base">💡 Belum Tepat (0 Poin)</div>
+            <p class="text-xs sm:text-sm text-rose-900"><strong>Kunci Jawaban:</strong> ${q.keyDisplay}</p>
+            <p class="text-xs sm:text-sm text-rose-800"><strong>Pembahasan:</strong> ${q.explanation}</p>
+          `;
+        }
+      } else if (st.skipped) {
+        feedbackBox.classList.remove("hidden");
+        feedbackBox.className = "p-4 sm:p-5 rounded-2xl border bg-amber-50 border-amber-300 text-amber-950 space-y-1";
+        feedbackBox.innerHTML = `
+          <div class="font-display font-bold text-sm">🎟️ Soal Dilewati dengan Pass Token</div>
+          <p class="text-xs sm:text-sm">Kunci jawaban akan tampil lengkap di rekap akhir sesi.</p>
+        `;
+      } else {
+        feedbackBox.classList.add("hidden");
+      }
+    }
+
+    /**
+     * Render Rekap Akhir & Gelar Apresiasi
+     */
+    function renderSummary() {
+      const totalScore = calculateTotalScore();
+      let correctCount = 0;
+      let totalQuestions = 0;
+      let challengeCorrectCount = 0;
+
+      PHASES.forEach((phase) => {
+        phase.questions.forEach((q) => {
+          totalQuestions += 1;
+          const st = state.answers[q.id];
+          if (st.correct) {
+            correctCount += 1;
+            if (st.riskMode === "TANTANG") challengeCorrectCount += 1;
+          }
+        });
+      });
+
+      document.getElementById("summary-student-headline").textContent =
+        `Hebat, ${state.student.name}!`;
+      document.getElementById("summary-student-meta").textContent =
+        `${state.student.grade} • No. Absen: ${state.student.absen}`;
+      document.getElementById("summary-total-score").textContent = `${totalScore} pt`;
+      document.getElementById("summary-accuracy-text").textContent =
+        `${correctCount}/${totalQuestions} Soal Benar`;
+
+      // Penentuan Gelar Apresiasi
+      const award = determineAwardTitle(totalScore, correctCount, challengeCorrectCount);
+      document.getElementById("summary-award-title").textContent = award.title;
+      document.getElementById("summary-award-desc").textContent = award.desc;
+
+      // Kartu Ringkasan 4 Fase
+      const cardsEl = document.getElementById("summary-phase-cards");
+      cardsEl.innerHTML = PHASES.map((phase, idx) => {
+        const pScore = calculatePhaseScore(idx);
+        const pCorrect = phase.questions.filter(q => state.answers[q.id].correct).length;
+        return `
+          <div class="rounded-3xl bg-white p-5 shadow-lg border border-slate-100 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Fase ${phase.id}</div>
+            <h4 class="font-display font-bold text-lg text-slate-900">${phase.name}</h4>
+            <div class="font-display font-bold text-3xl text-slate-900">${pScore} <span class="text-sm font-sans font-semibold text-slate-500">poin</span></div>
+            <p class="text-xs text-slate-600">${pCorrect}/${phase.questions.length} soal terjawab benar</p>
+          </div>
+        `;
+      }).join("");
+
+      // Daftar Pembahasan Seluruh 18 Soal
+      const reviewListEl = document.getElementById("summary-review-list");
+      const rows = [];
+      PHASES.forEach((phase) => {
+        phase.questions.forEach((q) => {
+          const st = state.answers[q.id];
+          let statusPill = "";
+          if (st.correct) {
+            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Benar (+${st.pointsEarned} pt)</span>`;
+          } else if (st.skipped) {
+            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Pass Token (0 pt)</span>`;
+          } else if (st.answered) {
+            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Salah (0 pt)</span>`;
+          } else {
+            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Belum Dijawab (0 pt)</span>`;
+          }
+
+          const extraTags = [];
+          if (st.riskMode) extraTags.push(`Strategi: ${st.riskMode}`);
+          if (st.simplestBonus) extraTags.push("+5 Bonus Paling Sederhana");
+
+          rows.push(`
+            <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-extrabold text-indigo-700">Fase ${phase.id} • Soal #${q.number}</span>
+                  ${statusPill}
+                  ${extraTags.map(t => `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">${t}</span>`).join("")}
+                </div>
+                <span class="text-xs font-bold text-slate-700">Kunci: ${q.keyDisplay}</span>
+              </div>
+              <p class="text-sm font-semibold text-slate-900">${q.prompt}</p>
+              <p class="text-xs text-slate-600">
+                Jawabanmu: <strong class="text-slate-800">${st.answered ? st.userAnswer : (st.skipped ? "Dilewati Token" : "-")}</strong> •
+                Pembahasan: ${q.explanation}
+              </p>
+            </div>
+          `);
+        });
+      });
+
+      reviewListEl.innerHTML = rows.join("");
+    }
+
+    function determineAwardTitle(score, correctCount, challengeCorrect) {
+      if (score >= 240 || correctCount >= 16) {
+        return {
+          title: "🏆 Grand Math Champion",
+          desc: "Luar biasa! Kecepatan, ketelitian, dan strategi matematikamu setara juara Clash of Champions."
+        };
+      }
+      if (challengeCorrect >= 2 || score >= 170) {
+        return {
+          title: "🔥 Bold Strategist & Problem Solver",
+          desc: "Berani mengambil tantangan dan mampu mengolah soal cerita serta konsep matematika dengan mantap!"
+        };
+      }
+      if (correctCount >= 10) {
+        return {
+          title: "⚡ Rising Math Sprinter",
+          desc: "Dasar bilangan, pecahan, dan geometri sudah berjalan baik—tinggal asah ketelitian di soal cerita!"
+        };
+      }
+      return {
+        title: "🌱 Determination Explorer",
+        desc: "Setiap langkah di race ini melatih keberanian dan logika. Pelajari pembahasannya dan coba lagi!"
+      };
+    }
+
+    /**
+     * Banner Notifikasi
+     */
+    function showToast(message, color = "indigo") {
+      const banner = document.getElementById("toast-banner");
+      const msgEl = document.getElementById("toast-message");
+      if (!banner || !msgEl) return;
+
+      const palette = {
+        indigo: "bg-indigo-50 border-indigo-300 text-indigo-950",
+        emerald: "bg-emerald-50 border-emerald-300 text-emerald-950",
+        amber: "bg-amber-50 border-amber-300 text-amber-950",
+        rose: "bg-rose-50 border-rose-300 text-rose-950"
+      };
+
+      banner.className = `mb-4 p-3.5 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 shadow-md ${palette[color] || palette.indigo}`;
+      msgEl.textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    function hideToast() {
+      const banner = document.getElementById("toast-banner");
+      if (banner) banner.classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
